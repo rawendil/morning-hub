@@ -7,6 +7,10 @@ import { createApp } from 'vue';
 
 import App from './App.vue';
 import { initializeTheme } from './composables/useAppearance';
+import {
+    isRecoveredByReload,
+    reloadOnMissingChunk,
+} from './lib/missing-chunk-reload';
 import router from './router/index';
 import { useAuthStore } from './stores/auth';
 
@@ -14,6 +18,8 @@ const app = createApp(App);
 const pinia = createPinia();
 
 app.use(pinia);
+
+reloadOnMissingChunk(router);
 
 Sentry.init({
     app,
@@ -28,6 +34,8 @@ Sentry.init({
     ),
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
+    beforeSend: (event, hint) =>
+        isRecoveredByReload(hint.originalException) ? null : event,
     enabled: !!import.meta.env.VITE_SENTRY_DSN,
 });
 
