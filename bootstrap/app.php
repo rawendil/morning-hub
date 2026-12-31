@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleLocale;
+use App\Http\Middleware\RedirectToCanonicalHost;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'locale']);
 
-        $middleware->web(append: [
+        $middleware->web(prepend: [
+            RedirectToCanonicalHost::class,
+        ], append: [
             HandleAppearance::class,
             HandleLocale::class,
         ]);
