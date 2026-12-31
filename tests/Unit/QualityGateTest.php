@@ -70,21 +70,20 @@ test('composer ci replaces the former ci:check script', function () {
         ->not->toHaveKey('ci:check');
 });
 
-test('the quality gate lives in the deploy workflow, not a separate CI file', function () {
+test('the quality gate runs locally, not in a separate CI workflow', function () {
     expect(projectPath('.github/workflows/ci.yml'))->not->toBeFile();
 });
 
-test('the deploy workflow runs the quality gate', function () {
-    $deploy = (string) file_get_contents(projectPath('.github/workflows/deploy.yml'));
+test('github workflows only deploy', function (string $workflow) {
+    $source = (string) file_get_contents(projectPath('.github/workflows/'.$workflow));
 
-    expect($deploy)->toContain('composer ci');
-});
+    preg_match_all('/^ {2}([\w-]+):\s*$/m', (string) strstr($source, "\njobs:"), $jobs);
 
-test('deployment is blocked until the quality gate passes', function () {
-    $deploy = (string) file_get_contents(projectPath('.github/workflows/deploy.yml'));
-
-    expect($deploy)->toMatch('/^\s+deploy:\s*\n(?:\s+.*\n)*?\s+needs:\s*\[?\s*quality\s*\]?\s*$/m');
-});
+    expect($jobs[1])->toBe(['deploy'])
+        ->and($source)->not->toContain('composer ci')
+        ->not->toContain('artisan test')
+        ->not->toContain('needs:');
+})->with(['staging.yml', 'deploy.yml']);
 
 test('deploy workflow is triggered by a push to master', function () {
     $deploy = (string) file_get_contents(projectPath('.github/workflows/deploy.yml'));

@@ -24,11 +24,6 @@ test('composer requires the PHP version the lock file is solved for', function (
         ->and($composer['require']['php'])->toBe('^'.platformPhpVersion());
 });
 
-test('the quality gate runs on the platform PHP version', function (string $workflow) {
-    expect(workflowSource($workflow))
-        ->toContain("php-version: '".platformPhpVersion()."'");
-})->with(['staging.yml', 'deploy.yml']);
-
 test('the server deploy uses the platform PHP binary only', function (string $workflow) {
     $binary = 'php'.str_replace('.', '', platformPhpVersion());
 
