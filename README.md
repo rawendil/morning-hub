@@ -76,6 +76,12 @@ For development with hot reload:
 composer run dev
 ```
 
+Enable the git hook that runs all checks (`composer ci`) before a push to `development` or `master`:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Configuration
 
 ### ClickUp Integration

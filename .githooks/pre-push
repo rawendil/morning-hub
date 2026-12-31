@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# A push to development or master deploys at once, and GitHub Actions runs no tests.
+# This hook runs the full quality gate (composer ci) first and stops the push when it fails.
+#
+# Enable it once per clone:  git config core.hooksPath .githooks
+# Skip it in an emergency:   git push --no-verify
+
+deploys=0
+head=$(git rev-parse HEAD)
+
+while read -r _ local_sha remote_ref _; do
+    case "$remote_ref" in
+        refs/heads/development | refs/heads/master) ;;
+        *) continue ;;
+    esac
+
+    # An all-zero SHA means that the remote branch is being deleted.
+    case "$local_sha" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+
+    if [ "$local_sha" != "$head" ]; then
+        echo "pre-push: ${remote_ref#refs/heads/} would get a commit that is not checked out." >&2
+        echo "pre-push: check it out first, so that the tests cover what is deployed." >&2
+        exit 1
+    fi
+
+    deploys=1
+done
+
+[ "$deploys" -eq 1 ] || exit 0
+
+if ! git diff-index --quiet HEAD --; then
+    echo "pre-push: commit or set aside your changes first, so that the tests cover what is deployed." >&2
+    exit 1
+fi
+
+# Git sets these for hooks, and they would redirect any git command started by the checks.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+
+echo "pre-push: running composer ci before the deploy..." >&2
+
+if ! composer ci </dev/null; then
+    echo "pre-push: composer ci failed, nothing was pushed." >&2
+    exit 1
+fi
